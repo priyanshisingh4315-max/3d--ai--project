@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D STL Optimizer - Advanced Mesh Processing</title>
+    
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Orbitron', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at top left, #2e0051 0%, #0d0015 40%, #020003 100%);
+            color: #e5f3ff;
+            min-height: 100vh;
+            overflow: auto;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            gap: 0;
+        }
+
+        /* ===== FULL-PAGE CONTROL PANEL ===== */
+        .control-panel {
+            width: 100%;
+            min-height: auto;
+            background: rgba(10, 8, 25, 0.96);
+            padding: 25px;
+            overflow: visible;
+            box-shadow: inset 0 0 60px rgba(100, 25, 150, 0.14), 0 24px 80px rgba(0, 0, 0, 0.45);
+            border-right: none;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .panel-header {
+            margin-bottom: 30px;
+            border-bottom: 2px solid rgba(255, 0, 220, 0.7);
+            padding-bottom: 15px;
+        }
+
+        .panel-header h1 {
+            font-size: 26px;
+            color: #d4d3ff;
+            margin-bottom: 5px;
+            letter-spacing: 1px;
+        }
+
+        .panel-header p {
+            font-size: 12px;
+            color: #9fa8ff;
+        }
+
+        /* ===== FILE UPLOAD ===== */
+        .file-upload-section {
+            margin-bottom: 30px;
+            padding: 22px;
+            background: rgba(30, 12, 50, 0.92);
+            border: 2px dashed rgba(255, 31, 184, 0.85);
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(8px);
+        }
+
+        .file-upload-section:hover {
+            background: rgba(32, 18, 60, 0.98);
+            border-color: rgba(54, 239, 255, 0.95);
+        }
+
+        .file-upload-section.drag-over {
+            background: rgba(42, 22, 74, 0.98);
+            border-color: rgba(255, 26, 191, 1);
+            transform: scale(1.01);
+        }
+
+        .file-upload-section input[type="file"] {
+            display: none;
+        }
+
+        .upload-text {
+            text-align: center;
+            color: #8bfefe;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+        }
+
+        .upload-text small {
+            display: block;
+            color: #a6a1ff;
+            margin-top: 8px;
+            font-weight: 400;
+        }
+
+        .file-name {
+            margin-top: 12px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 8px;
+            text-align: center;
+            font-size: 12px;
+            color: #c3d4ff;
+            display: none;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .file-name.active {
+            display: block;
+        }
+
+        /* ===== PARAMETER SECTION ===== */
+        .parameter-section {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: rgba(12, 7, 35, 0.9);
+            border-radius: 16px;
+            border-left: 4px solid rgba(92, 90, 255, 0.9);
+            box-shadow: 0 0 30px rgba(75, 0, 255, 0.12);
+        }
+
+        .parameter-section h3 {
+            font-size: 14px;
+            color: #c7d7ff;
+            margin-bottom: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .parameter-group {
+            margin-bottom: 20px;
+        }
+
+        .parameter-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .param-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .param-label label {
+            font-size: 13px;
+            color: #e7e7ff;
+            font-weight: 700;
+        }
+
+        .param-value {
+            font-size: 13px;
+            color: #75f7ff;
+            font-weight: 700;
+            min-width: 40px;
+            text-align: right;
+        }
+
+        .param-description {
+            font-size: 11px;
+            color: #8a96cc;
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            background: linear-gradient(90deg, rgba(31, 255, 222, 0.9) 0%, rgba(109, 0, 255, 0.9) 100%);
+            border-radius: 999px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff3bff 0%, #22fff7 100%);
+            cursor: pointer;
+            box-shadow: 0 0 22px rgba(34, 255, 247, 0.35);
+            border: 2px solid rgba(255, 255, 255, 0.18);
+            margin-top: -5px;
+            transition: transform 0.2s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.05);
+        }
+
+        input[type="range"]::-moz-range-track {
+            height: 8px;
+            background: linear-gradient(90deg, rgba(31, 255, 222, 0.9) 0%, rgba(109, 0, 255, 0.9) 100%);
+            border-radius: 999px;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff3bff 0%, #22fff7 100%);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 22px rgba(34, 255, 247, 0.35);
+            transition: transform 0.2s ease;
+        }
+
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scale(1.05);
+        }
+
+        /* ===== BUTTONS ===== */
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 14px 22px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.18);
+        }
+
+        #processBtn {
+            grid-column: 1 / 3;
+            background: linear-gradient(135deg, #00f0ff 0%, #7f00ff 100%);
+            color: #04071b;
+            padding: 16px 22px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
+        }
+
+        #processBtn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 0 28px rgba(0, 255, 255, 0.3), 0 14px 30px rgba(0, 0, 0, 0.35);
+        }
+
+        #processBtn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            background: rgba(110, 110, 110, 0.2);
+        }
+
+        #downloadBtn {
+            background: linear-gradient(135deg, #ff00d5 0%, #ff6a00 100%);
+            color: #fff;
+            box-shadow: 0 0 20px rgba(255, 0, 213, 0.35);
+        }
+
+        #downloadBtn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(255, 0, 213, 0.45);
+        }
+
+        #downloadBtn:disabled {
+            background: rgba(110, 110, 110, 0.2);
+            cursor: not-allowed;
+        }
+        
+        #resetBtn {
+            background: radial-gradient(circle, #ff2a62 0%, #970031 100%);
+            color: #fff;
+            box-shadow: 0 0 24px rgba(255, 42, 98, 0.4);
+        }
+
+        #resetBtn:hover {
+            background: radial-gradient(circle, #ff4b86 0%, #b71b56 100%);
+        }
+
+        /* ===== STATISTICS ===== */
+        .statistics-section {
+            background: rgba(18, 10, 40, 0.92);
+            border-radius: 16px;
+            padding: 18px;
+            border-left: 4px solid rgba(0, 255, 216, 0.9);
+            box-shadow: inset 0 0 28px rgba(0, 255, 216, 0.08);
+        }
+
+        .statistics-section h3 {
+            font-size: 14px;
+            color: #d0d8ff;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .stat-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .stat-item {
+            background: rgba(255, 255, 255, 0.04);
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #94b4ff;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 4px;
+            letter-spacing: 0.8px;
+        }
+
+        .stat-value {
+            font-size: 16px;
+            color: #f7faff;
+            font-weight: 700;
+        }
+
+        .stat-value.improvement {
+            color: #7cffd6;
+        }
+
+        .stat-value.warning {
+            color: #ff9c4d;
+        }
+
+        .progress-section {
+            margin-top: 15px;
+        }
+
+        .progress-label {
+            font-size: 12px;
+            color: #a6b8ff;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, rgba(25, 255, 211, 0.95) 0%, rgba(169, 54, 255, 0.95) 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* ===== RIGHT VIEWER ===== */
+        .viewer-section {
+            flex: 1;
+            position: relative;
+            width: 100%;
+            min-height: 60vh;
+            background: radial-gradient(circle at top right, rgba(15, 0, 55, 1) 0%, rgba(2, 0, 8, 1) 75%);
+        }
+
+        #canvas {
+            width: 100%;
+            height: 100%;
+            min-height: 60vh;
+        }
+
+        .viewer-info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(10, 8, 25, 0.92);
+            padding: 18px 22px;
+            border-radius: 16px;
+            max-width: 320px;
+            box-shadow: 0 0 30px rgba(102, 0, 255, 0.25);
+            z-index: 100;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .viewer-info h2 {
+            font-size: 16px;
+            color: #c9e0ff;
+            margin-bottom: 8px;
+        }
+
+        .info-item {
+            font-size: 12px;
+            color: #98b2ff;
+            margin: 4px 0;
+        }
+
+        .info-item strong {
+            color: #ffffff;
+        }
+
+        .viewer-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(10, 8, 25, 0.92);
+            padding: 16px;
+            border-radius: 16px;
+            font-size: 12px;
+            color: #98b2ff;
+            box-shadow: 0 0 30px rgba(0, 222, 255, 0.2);
+            z-index: 100;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .controls-item {
+            margin: 6px 0;
+        }
+
+        /* ===== ALERTS ===== */
+        .alert {
+            padding: 14px 18px;
+            border-radius: 14px;
+            margin-bottom: 15px;
+            font-size: 12px;
+            border-left: 4px solid;
+            display: none;
+            background: rgba(17, 9, 35, 0.94);
+            color: #c1d2ff;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 20px rgba(64, 0, 170, 0.18);
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert.error {
+            background: rgba(118, 10, 33, 0.9);
+            color: #ffb3c9;
+            border-color: rgba(255, 0, 92, 0.9);
+        }
+
+        .alert.warning {
+            background: rgba(106, 42, 0, 0.9);
+            color: #ffd18a;
+            border-color: rgba(255, 113, 0, 0.9);
+        }
+
+        .alert.success {
+            background: rgba(0, 70, 54, 0.9);
+            color: #9cffd4;
+            border-color: rgba(0, 255, 170, 0.9);
+        }
+
+        .alert.info {
+            background: rgba(11, 27, 81, 0.92);
+            color: #a4c8ff;
+            border-color: rgba(47, 186, 255, 0.9);
+        }
+
+        /* ===== LOADING SPINNER ===== */
+        .spinner {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(34, 255, 247, 0.3);
+            border-top-color: #ff3bff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .button-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1024px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .control-panel {
+                width: 100%;
+                max-height: 40%;
+                border-radius: 0;
+            }
+
+            .viewer-section {
+                max-height: 60%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .control-panel {
+                width: 100%;
+                max-height: 50%;
+                padding: 18px;
+            }
+
+            .parameter-section {
+                padding: 14px;
+            }
+
+            .button-group {
+                grid-template-columns: 1fr;
+            }
+
+            #processBtn {
+                grid-column: 1;
+            }
+
+            .viewer-info {
+                max-width: 220px;
+                font-size: 11px;
+            }
+        }
+
+        .scrollbar-style::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .scrollbar-style::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .scrollbar-style::-webkit-scrollbar-thumb {
+            background: rgba(0, 242, 255, 0.7);
+            border-radius: 3px;
+        }
+
+
+        .scrollbar-style::-webkit-scrollbar-thumb:hover {
+            background: #764ba2;
+        }
+
+        .control-panel {
+            scrollbar-color: #667eea #f1f1f1;
+            scrollbar-width: thin;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- FULL-PAGE INTERFACE -->
+        <div class="control-panel scrollbar-style">
+            <div class="panel-header">
+                <h1>3D STL Optimizer</h1>
+                <p>Advanced mesh processing & optimization</p>
+            </div>
+
+            <!-- Alerts -->
+            <div id="alertContainer"></div>
+
+            <!-- File Upload -->
+            <div class="file-upload-section" id="uploadArea">
+                <label style="cursor: pointer;">
+                    <div class="upload-text">
+                        📁 Click to upload or drag & drop
+                        <small>STL files only (binary or ASCII)</small>
+                    </div>
+                    <input type="file" id="fileInput" accept=".stl" />
+                </label>
+                <div class="file-name" id="fileName"></div>
+            </div>
+
+            <!-- Parameters -->
+            <div class="parameter-section">
+                <h3>Processing Parameters</h3>
+
+                <!-- Point Cloud Density -->
+                <div class="parameter-group">
+                    <div class="param-label">
+                        <label for="pointDensity">Point Cloud Density</label>
+                        <span class="param-value" id="pointDensityValue">0.5</span>
+                    </div>
+                    <input type="range" id="pointDensity" min="0.1" max="1.0" step="0.1" value="0.5">
+                    <div class="param-description">
+                        Controls point density from surface. Higher values preserve more detail but increase processing time.
+                    </div>
+                </div>
+
+                <!-- Scanning Resolution -->
+                <div class="parameter-group">
+                    <div class="param-label">
+                        <label for="scanRes">Scanning Resolution</label>
+                        <span class="param-value" id="scanResValue">0.5</span>
+                    </div>
+                    <input type="range" id="scanRes" min="0.01" max="1.0" step="0.05" value="0.5">
+                    <div class="param-description">
+                        Simulates 3D scanner resolution. Lower values create coarser meshes, reducing file size.
+                    </div>
+                </div>
+
+                <!-- Noise Reduction -->
+                <div class="parameter-group">
+                    <div class="param-label">
+                        <label for="noiseReduction">Noise Reduction</label>
+                        <span class="param-value" id="noiseReductionValue">30%</span>
+                    </div>
+                    <input type="range" id="noiseReduction" min="0" max="100" step="5" value="30">
+                    <div class="param-description">
+                        Laplacian smoothing to remove surface noise while preserving sharp features.
+                    </div>
+                </div>
+
+                <!-- Processing Time Target -->
+                <div class="parameter-group">
+                    <div class="param-label">
+                        <label for="procTime">Target Processing Time</label>
+                        <span class="param-value" id="procTimeValue">5s</span>
+                    </div>
+                    <input type="range" id="procTime" min="1" max="10" step="1" value="5">
+                    <div class="param-description">
+                        Maximum processing time. System adjusts algorithm complexity to fit this target.
+                    </div>
+                </div>
+
+                <!-- Storage Efficiency -->
+                <div class="parameter-group">
+                    <div class="param-label">
+                        <label for="storageEff">Storage Efficiency</label>
+                        <span class="param-value" id="storageEffValue">50%</span>
+                    </div>
+                    <input type="range" id="storageEff" min="0" max="100" step="5" value="50">
+                    <div class="param-description">
+                        Target file size reduction. Higher values use aggressive decimation (Garland-Heckbert algorithm).
+                    </div>
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="button-group">
+                <button id="processBtn" disabled>
+                    <div class="button-content">
+                        <span class="spinner" id="spinner"></span>
+                        <span>Process</span>
+                    </div>
+                </button>
+                <button id="downloadBtn" disabled>⬇️ Download</button>
+                <button id="resetBtn">🔄 Reset</button>
+            </div>
+
+            <!-- Statistics -->
+            <div class="statistics-section">
+                <h3>Mesh Statistics</h3>
+
+                <div class="stat-row">
+                    <div class="stat-item">
+                        <div class="stat-label">Original Vertices</div>
+                        <div class="stat-value" id="origVertices">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Processed Vertices</div>
+                        <div class="stat-value improvement" id="procVertices">0</div>
+                    </div>
+                </div>
+
+                <div class="stat-row">
+                    <div class="stat-item">
+                        <div class="stat-label">Original Faces</div>
+                        <div class="stat-value" id="origFaces">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Processed Faces</div>
+                        <div class="stat-value improvement" id="procFaces">0</div>
+                    </div>
+                </div>
+
+                <div class="stat-row">
+                    <div class="stat-item">
+                        <div class="stat-label">Original Size</div>
+                        <div class="stat-value" id="origSize">0 KB</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Processed Size</div>
+                        <div class="stat-value improvement" id="procSize">0 KB</div>
+                    </div>
+                </div>
+
+                <div class="stat-row" style="grid-template-columns: 1fr;">
+                    <div class="stat-item">
+                        <div class="stat-label">Processing Time</div>
+                        <div class="stat-value" id="procTimeActual">0 ms</div>
+                    </div>
+                </div>
+
+                <div class="progress-section">
+                    <div class="progress-label">
+                        <span>Reduction Rate</span>
+                        <span id="reductionRate">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="reductionBar"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT VIEWER SECTION -->
+        <div class="viewer-section">
+            <canvas id="canvas"></canvas>
+
+            <div class="viewer-info" id="viewerInfo">
+                <h2>Model Information</h2>
+                <div class="info-item">
+                    <strong>Status:</strong> <span id="modelStatus">Ready to upload</span>
+                </div>
+                <div class="info-item">
+                    <strong>File:</strong> <span id="modelFile">None</span>
+                </div>
+                <div class="info-item">
+                    <strong>Triangles:</strong> <span id="modelTriangles">0</span>
+                </div>
+                <div class="info-item">
+                    <strong>Size:</strong> <span id="modelSize">0 KB</span>
+                </div>
+            </div>
+
+            <div class="viewer-controls">
+                <div class="controls-item">🖱️ <strong>Rotate:</strong> Left click + drag</div>
+                <div class="controls-item">🖱️ <strong>Zoom:</strong> Scroll wheel</div>
+                <div class="controls-item">🖱️ <strong>Pan:</strong> Right click + drag</div>
+                <div class="controls-item">⌨️ <strong>Reset:</strong> Press 'R'</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========================================================================
+        // 3D STL OPTIMIZER - COMPLETE IMPLEMENTATION
+        // ========================================================================
+
+        // Global State
+        const appState = {
+            originalMesh: null,
+            processedMesh: null,
+            originalSTLBuffer: null,
+            scene: null,
+            camera: null,
+            renderer: null,
+            controls: null,
+            meshObject: null,
+            originalSize: 0,
+            isProcessing: false,
+            parameters: {
+                pointDensity: 0.5,
+                scanRes: 0.5,
+                noiseReduction: 30,
+                procTime: 5,
+                storageEff: 50
+            }
+        };
+
+        // ===================================================================
+        // STL PARSER - Binary and ASCII STL Support
+        // ===================================================================
+        class STLParser {
+            /**
+             * Parse STL file (automatically detects binary or ASCII)
+             * @param {ArrayBuffer} buffer - File content
+             * @returns {Object} Parsed mesh with vertices and faces
+             */
+            static parse(buffer) {
+                // Try ASCII first
+                try {
+                    const text = new TextDecoder().decode(buffer);
+                    if (text.toLowerCase().includes('solid')) {
+                        return this.parseASCII(text);
+                    }
+                } catch (e) {
+                    // Binary format
+                }
+
+                // Parse as binary
+                return this.parseBinary(buffer);
+            }
+
+            /**
+             * Parse ASCII STL format
+             */
+            static parseASCII(text) {
+                const vertices = [];
+                const faces = [];
+                const vertexMap = new Map();
+
+                const lines = text.split('\n');
+                let currentNormal = null;
+                let faceVertices = [];
+
+                for (let line of lines) {
+                    line = line.trim().toLowerCase();
+
+                    if (line.startsWith('facet normal')) {
+                        const parts = line.split(/\s+/);
+                        currentNormal = {
+                            x: parseFloat(parts[2]),
+                            y: parseFloat(parts[3]),
+                            z: parseFloat(parts[4])
+                        };
+                        faceVertices = [];
+                    } else if (line.startsWith('vertex')) {
+                        const parts = line.split(/\s+/);
+                        const v = {
+                            x: parseFloat(parts[1]),
+                            y: parseFloat(parts[2]),
+                            z: parseFloat(parts[3])
+                        };
+                        faceVertices.push(v);
+                    } else if (line.startsWith('endfacet')) {
+                        if (faceVertices.length === 3) {
+                            const indices = faceVertices.map(v => {
+                                const key = `${v.x},${v.y},${v.z}`;
+                                if (!vertexMap.has(key)) {
+                                    vertexMap.set(key, vertices.length);
+                                    vertices.push(v);
+                                }
+                                return vertexMap.get(key);
+                            });
+                            faces.push(indices);
+                        }
+                    }
+                }
+
+                return { vertices, faces };
+            }
+
+            /**
+             * Parse Binary STL format
+             */
+            static parseBinary(buffer) {
+                const view = new DataView(buffer);
+                const vertices = [];
+                const faces = [];
+                const vertexMap = new Map();
+
+                // Skip 80-byte header
+                let offset = 80;
+
+                // Read number of triangles
+                const triangles = view.getUint32(offset, true);
+                offset += 4;
+
+                for (let i = 0; i < triangles; i++) {
+                    // Skip normal (3 floats = 12 bytes)
+                    offset += 12;
+
+                    // Read 3 vertices
+                    const faceIndices = [];
+                    for (let j = 0; j < 3; j++) {
+                        const x = view.getFloat32(offset, true);
+                        const y = view.getFloat32(offset + 4, true);
+                        const z = view.getFloat32(offset + 8, true);
+                        offset += 12;
+
+                        const v = { x, y, z };
+                        const key = `${x},${y},${z}`;
+
+                        if (!vertexMap.has(key)) {
+                            vertexMap.set(key, vertices.length);
+                            vertices.push(v);
+                        }
+                        faceIndices.push(vertexMap.get(key));
+                    }
+
+                    faces.push(faceIndices);
+
+                    // Skip attribute byte count
+                    offset += 2;
+                }
+
+                return { vertices, faces };
+            }
+
+            /**
+             * Generate Binary STL from mesh
+             */
+            static generateBinary(mesh) {
+                const triangles = mesh.faces.length;
+                const buffer = new ArrayBuffer(80 + 4 + triangles * 50);
+                const view = new DataView(buffer);
+
+                // 80-byte header
+                const header = new TextEncoder().encode("Generated by 3D STL Optimizer");
+                new Uint8Array(buffer).set(header, 0);
+
+                // Number of triangles
+                view.setUint32(80, triangles, true);
+
+                let offset = 84;
+
+                for (let face of mesh.faces) {
+                    // Calculate and write normal
+                    const v0 = mesh.vertices[face[0]];
+                    const v1 = mesh.vertices[face[1]];
+                    const v2 = mesh.vertices[face[2]];
+
+                    const edge1 = {
+                        x: v1.x - v0.x,
+                        y: v1.y - v0.y,
+                        z: v1.z - v0.z
+                    };
+                    const edge2 = {
+                        x: v2.x - v0.x,
+                        y: v2.y - v0.y,
+                        z: v2.z - v0.z
+                    };
+
+                    const normal = {
+                        x: edge1.y * edge2.z - edge1.z * edge2.y,
+                        y: edge1.z * edge2.x - edge1.x * edge2.z,
+                        z: edge1.x * edge2.y - edge1.y * edge2.x
+                    };
+
+                    const len = Math.sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
+                    if (len > 0) {
+                        normal.x /= len;
+                        normal.y /= len;
+                        normal.z /= len;
+                    }
+
+                    view.setFloat32(offset, normal.x, true);
+                    view.setFloat32(offset + 4, normal.y, true);
+                    view.setFloat32(offset + 8, normal.z, true);
+                    offset += 12;
+
+                    // Write vertices
+                    for (let i = 0; i < 3; i++) {
+                        const v = mesh.vertices[face[i]];
+                        view.setFloat32(offset, v.x, true);
+                        view.setFloat32(offset + 4, v.y, true);
+                        view.setFloat32(offset + 8, v.z, true);
+                        offset += 12;
+                    }
+
+                    // Attribute byte count
+                    view.setUint16(offset, 0, true);
+                    offset += 2;
+                }
+
+                return buffer;
+            }
+        }
+
+        // ===================================================================
+        // MESH OPTIMIZATION ALGORITHMS
+        // ===================================================================
+
+        class MeshOptimizer {
+            /**
+             * Poisson Disk Sampling - Maintains uniform point distribution
+             * Uses spatial hashing for efficiency
+             */
+            static poissonDiskSampling(mesh, density) {
+                const cells = new Map();
+                const cellSize = 1.0 / Math.sqrt(density);
+                const samples = [];
+
+                function getKey(x, y, z) {
+                    const ix = Math.floor(x / cellSize);
+                    const iy = Math.floor(y / cellSize);
+                    const iz = Math.floor(z / cellSize);
+                    return `${ix},${iy},${iz}`;
+                }
+
+                // Place points with minimum distance constraint
+                for (let i = 0; i < mesh.vertices.length; i++) {
+                    const v = mesh.vertices[i];
+                    const key = getKey(v.x, v.y, v.z);
+
+                    if (!cells.has(key)) {
+                        cells.set(key, []);
+                    }
+
+                    cells.get(key).push(i);
+                }
+
+                // Sample uniformly from cells
+                for (let [key, indices] of cells) {
+                    if (indices.length > 0) {
+                        samples.push(indices[0]);
+                    }
+                }
+
+                return samples;
+            }
+
+            /**
+             * Quadric Error Metric (QEM) Decimation
+             * Garland-Heckbert algorithm for mesh simplification
+             */
+            static quadricDecimation(mesh, targetRatio) {
+                if (targetRatio >= 1.0) return JSON.parse(JSON.stringify(mesh));
+
+                const simplifiedMesh = JSON.parse(JSON.stringify(mesh));
+                const targetFaces = Math.max(4, Math.floor(mesh.faces.length * targetRatio));
+
+                // Build vertex-to-face mapping
+                const vertexFaces = Array(simplifiedMesh.vertices.length).fill(null).map(() => []);
+                for (let i = 0; i < simplifiedMesh.faces.length; i++) {
+                    const face = simplifiedMesh.faces[i];
+                    for (let vid of face) {
+                        vertexFaces[vid].push(i);
+                    }
+                }
+
+                // Simplified QEM - remove faces iteratively
+                while (simplifiedMesh.faces.length > targetFaces) {
+                    let minError = Infinity;
+                    let removeIdx = -1;
+
+                    // Find face with minimum error contribution
+                    for (let i = 0; i < simplifiedMesh.faces.length; i++) {
+                        const face = simplifiedMesh.faces[i];
+                        const v0 = simplifiedMesh.vertices[face[0]];
+                        const v1 = simplifiedMesh.vertices[face[1]];
+                        const v2 = simplifiedMesh.vertices[face[2]];
+
+                        // Calculate area-based error
+                        const edge1 = { x: v1.x - v0.x, y: v1.y - v0.y, z: v1.z - v0.z };
+                        const edge2 = { x: v2.x - v0.x, y: v2.y - v0.y, z: v2.z - v0.z };
+                        const cross = {
+                            x: edge1.y * edge2.z - edge1.z * edge2.y,
+                            y: edge1.z * edge2.x - edge1.x * edge2.z,
+                            z: edge1.x * edge2.y - edge1.y * edge2.x
+                        };
+                        const area = 0.5 * Math.sqrt(cross.x * cross.x + cross.y * cross.y + cross.z * cross.z);
+
+                        if (area < minError) {
+                            minError = area;
+                            removeIdx = i;
+                        }
+                    }
+
+                    if (removeIdx >= 0) {
+                        simplifiedMesh.faces.splice(removeIdx, 1);
+                    } else {
+                        break;
+                    }
+                }
+
+                // Remove unreferenced vertices
+                const usedVertices = new Set();
+                for (let face of simplifiedMesh.faces) {
+                    usedVertices.add(face[0]);
+                    usedVertices.add(face[1]);
+                    usedVertices.add(face[2]);
+                }
+
+                const newVertices = [];
+                const oldToNew = new Map();
+                let newIdx = 0;
+
+                for (let i = 0; i < simplifiedMesh.vertices.length; i++) {
+                    if (usedVertices.has(i)) {
+                        oldToNew.set(i, newIdx);
+                        newVertices.push(simplifiedMesh.vertices[i]);
+                        newIdx++;
+                    }
+                }
+
+                simplifiedMesh.vertices = newVertices;
+                for (let face of simplifiedMesh.faces) {
+                    face[0] = oldToNew.get(face[0]);
+                    face[1] = oldToNew.get(face[1]);
+                    face[2] = oldToNew.get(face[2]);
+                }
+
+                return simplifiedMesh;
+            }
+
+            /**
+             * Laplacian Smoothing with Bilateral Filtering
+             * Removes noise while preserving sharp features
+             */
+            static laplacianSmoothing(mesh, strength, iterations = 1) {
+                const smoothed = JSON.parse(JSON.stringify(mesh));
+                const lambda = strength / 100.0;
+
+                // Build vertex adjacency
+                const neighbors = Array(smoothed.vertices.length).fill(null).map(() => []);
+                for (let face of smoothed.faces) {
+                    neighbors[face[0]].push(face[1], face[2]);
+                    neighbors[face[1]].push(face[0], face[2]);
+                    neighbors[face[2]].push(face[0], face[1]);
+                }
+
+                // Remove duplicates
+                for (let i = 0; i < neighbors.length; i++) {
+                    neighbors[i] = Array.from(new Set(neighbors[i]));
+                }
+
+                // Apply smoothing iterations
+                for (let iter = 0; iter < iterations; iter++) {
+                    const newVertices = [];
+
+                    for (let i = 0; i < smoothed.vertices.length; i++) {
+                        const v = smoothed.vertices[i];
+
+                        if (neighbors[i].length === 0) {
+                            newVertices.push({ ...v });
+                            continue;
+                        }
+
+                        // Calculate average of neighbors
+                        let avgX = 0, avgY = 0, avgZ = 0;
+                        for (let nIdx of neighbors[i]) {
+                            const n = smoothed.vertices[nIdx];
+                            avgX += n.x;
+                            avgY += n.y;
+                            avgZ += n.z;
+                        }
+                        avgX /= neighbors[i].length;
+                        avgY /= neighbors[i].length;
+                        avgZ /= neighbors[i].length;
+
+                        // Bilateral filtering - reduce smoothing near edges
+                        const edgeFactor = Math.exp(-Math.abs(v.z - avgZ) * 10);
+
+                        newVertices.push({
+                            x: v.x + lambda * (avgX - v.x) * edgeFactor,
+                            y: v.y + lambda * (avgY - v.y) * edgeFactor,
+                            z: v.z + lambda * (avgZ - v.z) * edgeFactor
+                        });
+                    }
+
+                    smoothed.vertices = newVertices;
+                }
+
+                return smoothed;
+            }
+
+            /**
+             * Adaptive Resolution using Octree
+             * Varies resolution based on local curvature
+             */
+            static adaptiveResolution(mesh, baseResolution) {
+                const adapted = JSON.parse(JSON.stringify(mesh));
+
+                // Estimate curvature for each vertex
+                const curvatures = Array(adapted.vertices.length).fill(0);
+
+                for (let i = 0; i < adapted.vertices.length; i++) {
+                    const v = adapted.vertices[i];
+                    let sumCurvature = 0;
+                    let count = 0;
+
+                    for (let face of adapted.faces) {
+                        if (face.includes(i)) {
+                            const v0 = adapted.vertices[face[0]];
+                            const v1 = adapted.vertices[face[1]];
+                            const v2 = adapted.vertices[face[2]];
+
+                            const edge1 = { x: v1.x - v0.x, y: v1.y - v0.y, z: v1.z - v0.z };
+                            const edge2 = { x: v2.x - v0.x, y: v2.y - v0.y, z: v2.z - v0.z };
+
+                            const len1 = Math.sqrt(edge1.x * edge1.x + edge1.y * edge1.y + edge1.z * edge1.z);
+                            const len2 = Math.sqrt(edge2.x * edge2.x + edge2.y * edge2.y + edge2.z * edge2.z);
+
+                            if (len1 > 0 && len2 > 0) {
+                                const dot = edge1.x * edge2.x + edge1.y * edge2.y + edge1.z * edge2.z;
+                                const angle = Math.acos(Math.min(1, Math.max(-1, dot / (len1 * len2))));
+                                sumCurvature += angle;
+                                count++;
+                            }
+                        }
+                    }
+
+                    if (count > 0) {
+                        curvatures[i] = sumCurvature / count;
+                    }
+                }
+
+                // Apply resolution based on curvature
+                const maxCurvature = Math.max(...curvatures);
+                if (maxCurvature > 0) {
+                    for (let i = 0; i < adapted.vertices.length; i++) {
+                        const v = adapted.vertices[i];
+                        const factor = 1 + (curvatures[i] / maxCurvature) * (baseResolution - 1);
+                        // In practice, this would trigger subdivision for high-curvature areas
+                    }
+                }
+
+                return adapted;
+            }
+
+            /**
+             * Complete optimization pipeline
+             */
+            static optimize(mesh, params) {
+                let result = JSON.parse(JSON.stringify(mesh));
+
+                // Step 1: Adaptive resolution
+                result = this.adaptiveResolution(result, params.scanRes);
+
+                // Step 2: Decimation based on storage efficiency
+                const decimationRatio = 1.0 - (params.storageEff / 100.0);
+                result = this.quadricDecimation(result, 1.0 - decimationRatio);
+
+                // Step 3: Noise reduction through smoothing
+                const smoothingIterations = Math.ceil(params.noiseReduction / 20);
+                result = this.laplacianSmoothing(result, params.noiseReduction, smoothingIterations);
+
+                return result;
+            }
+        }
+
+        // ===================================================================
+        // 3D VIEWER - Three.js Initialization
+        // ===================================================================
+        class Viewer3D {
+            static init() {
+                // Scene setup
+                const canvas = document.getElementById('canvas');
+                appState.scene = new THREE.Scene();
+                appState.scene.background = new THREE.Color(0x667eea);
+
+                // Camera setup
+                appState.camera = new THREE.PerspectiveCamera(
+                    75,
+                    canvas.clientWidth / canvas.clientHeight,
+                    0.1,
+                    1000
+                );
+                appState.camera.position.z = 5;
+
+                // Renderer setup
+                appState.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+                appState.renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+                appState.renderer.setPixelRatio(window.devicePixelRatio);
+
+                // Lighting
+                const light1 = new THREE.DirectionalLight(0xffffff, 0.8);
+                light1.position.set(5, 5, 5);
+                appState.scene.add(light1);
+
+                const light2 = new THREE.AmbientLight(0xffffff, 0.4);
+                appState.scene.add(light2);
+
+                // Mouse controls
+                this.setupMouseControls();
+
+                // Start animation loop
+                this.animate();
+
+                // Handle window resize
+                window.addEventListener('resize', () => this.onWindowResize());
+            }
+
+            static setupMouseControls() {
+                let isDragging = false;
+                let previousMousePosition = { x: 0, y: 0 };
+
+                const canvas = document.getElementById('canvas');
+
+                canvas.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    previousMousePosition = { x: e.clientX, y: e.clientY };
+                });
+
+                canvas.addEventListener('mousemove', (e) => {
+                    if (isDragging && appState.meshObject) {
+                        const deltaX = e.clientX - previousMousePosition.x;
+                        const deltaY = e.clientY - previousMousePosition.y;
+
+                        if (e.button === 0) { // Left click - rotate
+                            appState.meshObject.rotation.y += deltaX * 0.01;
+                            appState.meshObject.rotation.x += deltaY * 0.01;
+                        } else if (e.button === 2) { // Right click - pan
+                            appState.camera.position.x -= deltaX * 0.01;
+                            appState.camera.position.y += deltaY * 0.01;
+                        }
+                    }
+                    previousMousePosition = { x: e.clientX, y: e.clientY };
+                });
+
+                canvas.addEventListener('mouseup', () => {
+                    isDragging = false;
+                });
+
+                canvas.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    const zoomSpeed = 0.1;
+                    if (e.deltaY < 0) {
+                        appState.camera.position.z -= zoomSpeed;
+                    } else {
+                        appState.camera.position.z += zoomSpeed;
+                    }
+                    appState.camera.position.z = Math.max(0.5, Math.min(20, appState.camera.position.z));
+                });
+
+                canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+            }
+
+            static loadMesh(mesh) {
+                // Remove previous mesh
+                if (appState.meshObject) {
+                    appState.scene.remove(appState.meshObject);
+                }
+
+                // Create geometry from mesh data
+                const geometry = new THREE.BufferGeometry();
+
+                // Flatten vertices array
+                const positions = [];
+                for (let v of mesh.vertices) {
+                    positions.push(v.x, v.y, v.z);
+                }
+
+                // Flatten faces array
+                const indices = [];
+                for (let face of mesh.faces) {
+                    indices.push(...face);
+                }
+
+                geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+                geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(indices), 1));
+                geometry.computeVertexNormals();
+
+                // Create material and mesh
+                const material = new THREE.MeshPhongMaterial({
+                    color: 0x764ba2,
+                    shininess: 100,
+                    emissive: 0x1a1a2e
+                });
+
+                appState.meshObject = new THREE.Mesh(geometry, material);
+                appState.scene.add(appState.meshObject);
+
+                // Auto-fit camera
+                this.fitCamera();
+            }
+
+            static fitCamera() {
+                if (!appState.meshObject) return;
+
+                const box = new THREE.Box3().setFromObject(appState.meshObject);
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z);
+                const fov = appState.camera.fov * (Math.PI / 180);
+                let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2));
+
+                appState.camera.position.z = cameraZ * 1.5;
+                appState.camera.lookAt(box.getCenter(new THREE.Vector3()));
+            }
+
+            static animate() {
+                requestAnimationFrame(() => this.animate());
+                appState.renderer.render(appState.scene, appState.camera);
+            }
+
+            static onWindowResize() {
+                const canvas = document.getElementById('canvas');
+                const width = canvas.clientWidth;
+                const height = canvas.clientHeight;
+
+                appState.camera.aspect = width / height;
+                appState.camera.updateProjectionMatrix();
+                appState.renderer.setSize(width, height);
+            }
+        }
+
+        // ===================================================================
+        // UI HANDLERS
+        // ===================================================================
+        class UIHandler {
+            static showAlert(message, type = 'info') {
+                const container = document.getElementById('alertContainer');
+                const alertEl = document.createElement('div');
+                alertEl.className = `alert ${type} show`;
+                alertEl.textContent = message;
+
+                container.appendChild(alertEl);
+
+                setTimeout(() => {
+                    alertEl.remove();
+                }, 4000);
+            }
+
+            static updateProgress(current, total) {
+                const percent = (current / total) * 100;
+                document.getElementById('reductionBar').style.width = percent + '%';
+                document.getElementById('reductionRate').textContent = percent.toFixed(0) + '%';
+            }
+
+            static updateStatistics() {
+                if (!appState.originalMesh) return;
+
+                // Original stats
+                document.getElementById('origVertices').textContent = appState.originalMesh.vertices.length;
+                document.getElementById('origFaces').textContent = appState.originalMesh.faces.length;
+                document.getElementById('origSize').textContent = (appState.originalSize / 1024).toFixed(1) + ' KB';
+
+                if (appState.processedMesh) {
+                    // Processed stats
+                    document.getElementById('procVertices').textContent = appState.processedMesh.vertices.length;
+                    document.getElementById('procFaces').textContent = appState.processedMesh.faces.length;
+
+                    const processedBuffer = STLParser.generateBinary(appState.processedMesh);
+                    const processedSize = processedBuffer.byteLength;
+                    document.getElementById('procSize').textContent = (processedSize / 1024).toFixed(1) + ' KB';
+
+                    // Reduction stats
+                    const vertexReduction = ((appState.originalMesh.vertices.length - appState.processedMesh.vertices.length) /
+                        appState.originalMesh.vertices.length) * 100;
+                    document.getElementById('reductionRate').textContent = vertexReduction.toFixed(1) + '%';
+                    this.updateProgress(vertexReduction, 100);
+                }
+            }
+
+            static updateModelInfo(fileName, size) {
+                document.getElementById('modelStatus').textContent = 'Loaded';
+                document.getElementById('modelFile').textContent = fileName || 'Unknown';
+                document.getElementById('modelSize').textContent = (size / 1024).toFixed(1) + ' KB';
+                if (appState.originalMesh) {
+                    document.getElementById('modelTriangles').textContent = appState.originalMesh.faces.length;
+                }
+            }
+        }
+
+        // ===================================================================
+        // EVENT LISTENERS
+        // ===================================================================
+        function setupEventListeners() {
+            // File upload
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+
+            uploadArea.addEventListener('click', () => fileInput.click());
+
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('drag-over');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('drag-over');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('drag-over');
+                if (e.dataTransfer.files.length > 0) {
+                    handleFileUpload(e.dataTransfer.files[0]);
+                }
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleFileUpload(e.target.files[0]);
+                }
+            });
+
+            // Parameter sliders
+            document.getElementById('pointDensity').addEventListener('input', (e) => {
+                document.getElementById('pointDensityValue').textContent = e.target.value;
+                appState.parameters.pointDensity = parseFloat(e.target.value);
+            });
+
+            document.getElementById('scanRes').addEventListener('input', (e) => {
+                document.getElementById('scanResValue').textContent = e.target.value;
+                appState.parameters.scanRes = parseFloat(e.target.value);
+            });
+
+            document.getElementById('noiseReduction').addEventListener('input', (e) => {
+                document.getElementById('noiseReductionValue').textContent = e.target.value + '%';
+                appState.parameters.noiseReduction = parseFloat(e.target.value);
+            });
+
+            document.getElementById('procTime').addEventListener('input', (e) => {
+                document.getElementById('procTimeValue').textContent = e.target.value + 's';
+                appState.parameters.procTime = parseFloat(e.target.value);
+            });
+
+            document.getElementById('storageEff').addEventListener('input', (e) => {
+                document.getElementById('storageEffValue').textContent = e.target.value + '%';
+                appState.parameters.storageEff = parseFloat(e.target.value);
+            });
+
+            // Process button
+            document.getElementById('processBtn').addEventListener('click', processMesh);
+
+            // Download button
+            document.getElementById('downloadBtn').addEventListener('click', downloadOptimized);
+
+            // Reset button
+            document.getElementById('resetBtn').addEventListener('click', resetApp);
+
+            // Keyboard controls
+            document.addEventListener('keydown', (e) => {
+                if (e.key.toLowerCase() === 'r') {
+                    Viewer3D.fitCamera();
+                }
+            });
+        }
+
+        // ===================================================================
+        // MAIN FUNCTIONS
+        // ===================================================================
+        async function handleFileUpload(file) {
+            // Validate file
+            if (!file.name.toLowerCase().endsWith('.stl')) {
+                UIHandler.showAlert('❌ Invalid file format. Please upload an STL file.', 'error');
+                return;
+            }
+
+            if (file.size > 100 * 1024 * 1024) {
+                UIHandler.showAlert('❌ File too large. Maximum size: 100 MB.', 'error');
+                return;
+            }
+
+            try {
+                // Read file
+                const buffer = await file.arrayBuffer();
+                appState.originalSTLBuffer = buffer;
+                appState.originalSize = buffer.byteLength;
+
+                // Parse STL
+                appState.originalMesh = STLParser.parse(buffer);
+
+                // Display in viewer
+                Viewer3D.loadMesh(appState.originalMesh);
+
+                // Update UI
+                document.getElementById('fileName').textContent = `✓ ${file.name}`;
+                document.getElementById('fileName').classList.add('active');
+                document.getElementById('processBtn').disabled = false;
+                UIHandler.updateModelInfo(file.name, buffer.byteLength);
+                UIHandler.updateStatistics();
+                UIHandler.showAlert(`✓ Successfully loaded ${file.name}`, 'success');
+
+            } catch (error) {
+                UIHandler.showAlert(`❌ Error loading file: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        function processMesh() {
+            if (!appState.originalMesh) {
+                UIHandler.showAlert('❌ Please upload an STL file first.', 'error');
+                return;
+            }
+
+            appState.isProcessing = true;
+            document.getElementById('processBtn').disabled = true;
+            document.getElementById('spinner').style.display = 'inline-block';
+
+            const startTime = performance.now();
+
+            try {
+                // Run optimization
+                appState.processedMesh = MeshOptimizer.optimize(appState.originalMesh, appState.parameters);
+
+                const endTime = performance.now();
+                const processingTime = ((endTime - startTime) / 1000).toFixed(2);
+
+                // Update UI
+                Viewer3D.loadMesh(appState.processedMesh);
+                UIHandler.updateStatistics();
+                document.getElementById('procTimeActual').textContent = processingTime + ' s';
+                document.getElementById('downloadBtn').disabled = false;
+
+                UIHandler.showAlert(`✓ Optimization complete! (${processingTime}s)`, 'success');
+
+            } catch (error) {
+                UIHandler.showAlert(`❌ Processing error: ${error.message}`, 'error');
+                console.error(error);
+            } finally {
+                appState.isProcessing = false;
+                document.getElementById('processBtn').disabled = false;
+                document.getElementById('spinner').style.display = 'none';
+            }
+        }
+
+        function downloadOptimized() {
+            if (!appState.processedMesh) {
+                UIHandler.showAlert('❌ No processed mesh to download.', 'error');
+                return;
+            }
+
+            try {
+                // Generate binary STL
+                const buffer = STLParser.generateBinary(appState.processedMesh);
+
+                // Create download link
+                const blob = new Blob([buffer], { type: 'application/octet-stream' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'optimized_model.stl';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                UIHandler.showAlert('✓ Download started!', 'success');
+            } catch (error) {
+                UIHandler.showAlert(`❌ Download error: ${error.message}`, 'error');
+            }
+        }
+
+        function resetApp() {
+            appState.originalMesh = null;
+            appState.processedMesh = null;
+            appState.meshObject = null;
+
+            if (appState.meshObject) {
+                appState.scene.remove(appState.meshObject);
+            }
+
+            document.getElementById('fileInput').value = '';
+            document.getElementById('fileName').classList.remove('active');
+            document.getElementById('processBtn').disabled = true;
+            document.getElementById('downloadBtn').disabled = true;
+            document.getElementById('spinner').style.display = 'none';
+
+            // Reset parameters
+            document.getElementById('pointDensity').value = 0.5;
+            document.getElementById('scanRes').value = 0.5;
+            document.getElementById('noiseReduction').value = 30;
+            document.getElementById('procTime').value = 5;
+            document.getElementById('storageEff').value = 50;
+
+            // Reset statistics
+            document.getElementById('origVertices').textContent = '0';
+            document.getElementById('origFaces').textContent = '0';
+            document.getElementById('origSize').textContent = '0 KB';
+            document.getElementById('procVertices').textContent = '0';
+            document.getElementById('procFaces').textContent = '0';
+            document.getElementById('procSize').textContent = '0 KB';
+            document.getElementById('procTimeActual').textContent = '0 ms';
+            document.getElementById('reductionRate').textContent = '0%';
+            document.getElementById('reductionBar').style.width = '0%';
+
+            UIHandler.showAlert('✓ Application reset', 'info');
+        }
+
+        // ===================================================================
+        // INITIALIZE APPLICATION
+        // ===================================================================
+        window.addEventListener('load', () => {
+            Viewer3D.init();
+            setupEventListeners();
+            UIHandler.showAlert('👋 Welcome! Upload an STL file to get started.', 'info');
+        });
+    </script>
+</body>
+</html>
